@@ -1,0 +1,62 @@
+[
+ {
+  "id": "t1",
+  "name": "Team 1",
+  "picks": []
+ },
+ {
+  "id": "t2",
+  "name": "Team 2",
+  "picks": []
+ },
+ {
+  "id": "t3",
+  "name": "Team 3",
+  "picks": []
+ },
+ {
+  "id": "t4",
+  "name": "Team 4",
+  "picks": []
+ },
+ {
+  "id": "t5",
+  "name": "Team 5",
+  "picks": []
+ },
+ {
+  "id": "t6",
+  "name": "Team 6",
+  "picks": []
+ },
+ {
+  "id": "t7",
+  "name": "Team 7",
+  "picks": []
+ },
+ {
+  "id": "t8",
+  "name": "Team 8",
+  "picks": []
+ },
+ {
+  "id": "t9",
+  "name": "Team 9",
+  "picks": []
+ },
+ {
+  "id": "t10",
+  "name": "Team 10",
+  "picks": []
+ },
+ {
+  "id": "t11",
+  "name": "Team 11",
+  "picks": []
+ },
+ {
+  "id": "t12",
+  "name": "Team 12",
+  "picks": []
+ }
+]

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reg M-D draft board</title>
+<meta name="claude:search" content="A read-only draft league board for Pokémon Champions Regulation M-D. Browse 367 draftable Pokémon grouped by point cost from 20 down to 1 with sprites, filter by type, and search by name, ability or move. Select a Pokémon to see its types, abilities, base stats and moves. Looks like a scoreboard with colour-coded point tiers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a scoreboard. Point tiers are rows; cost colour runs cool (1) to hot (20). */
+:root{--bg:#f3f4f7;--panel:#ffffff;--ink:#14182b;--mute:#5d6580;--line:#dfe2ec;--accent:#2f4bff;--accent-ink:#ffffff;
+--display:"Big Shoulders Display","Arial Narrow",sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1120;--panel:#171b30;--ink:#eceffa;--mute:#98a0c0;--line:#2a3050;--accent:#7b8dff;--accent-ink:#0e1120;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1120;--panel:#171b30;--ink:#eceffa;--mute:#98a0c0;--line:#2a3050;--accent:#7b8dff;--accent-ink:#0e1120;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--body);padding:0 16px 48px}
+h1,h2,h3{font-family:var(--display);letter-spacing:.02em;text-wrap:balance;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1100px;margin:0 auto}
+header.top{padding:24px 0 8px}
+header.top h1{font-size:46px;line-height:1;font-weight:800}
+header.top .sub{color:var(--mute);margin-top:6px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 10px}
+.tools input,.tools select{padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.field{position:relative;flex:1 1 220px;max-width:340px}
+.field input{width:100%}
+.menu{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 4px);background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:260px;overflow:auto}
+.menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 12px}
+.menu button:hover,.menu button:focus-visible{background:var(--bg)}
+.types{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.ty{border:2px solid transparent;border-radius:999px;padding:3px 11px;font-size:12px;font-weight:700;letter-spacing:.03em;color:#fff;background:var(--tcol);opacity:.55}
+.ty[aria-pressed="true"],.ty.static{opacity:1;border-color:var(--ink)}
+.ty.static{border-color:transparent;cursor:default}
+.ty.mini{font-size:10px;padding:1px 7px;opacity:1;border:0}
+.active{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px;min-height:4px}
+.pill{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:2px 4px 2px 12px;font-size:13px;font-weight:600}
+.pill button{border:0;background:none;color:inherit;border-radius:50%;width:22px;height:22px;line-height:1;font-size:16px}
+.note{color:var(--mute);font-size:13px}
+.tier{display:grid;grid-template-columns:76px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.tier .pts{font-family:var(--display);font-size:40px;font-weight:800;line-height:1;color:var(--tc)}
+.tier .pts small{display:block;font:500 12px var(--body);color:var(--mute);margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+.sp{--s:44px;flex:none;width:var(--s);height:var(--s);background:url(sprites.png) no-repeat;background-size:calc(var(--s)*20) auto;background-position:calc(var(--s)*var(--c)*-1) calc(var(--s)*var(--r)*-1)}
+.sp.lg{--s:96px}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-left:4px solid var(--tc);background:var(--panel);border-radius:6px;padding:3px 10px 3px 4px;font-size:14px;text-align:left}
+.chip:hover{border-color:var(--tc)}
+.chip .nm{display:flex;flex-direction:column;gap:2px;align-items:flex-start}
+.chip .tp{display:flex;gap:3px}
+.empty{color:var(--mute);padding:24px 0}
+.overlay{position:fixed;inset:0;background:rgba(5,8,20,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;width:100%;max-width:560px;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.mh{display:flex;gap:16px;align-items:center}
+.mh h2{font-size:34px;line-height:1}
+.mh .big{font-family:var(--display);font-size:52px;font-weight:800;color:var(--tc);margin-left:auto;text-align:center;line-height:1}
+.mh .big small{display:block;font:500 12px var(--body);color:var(--mute)}
+.stat{display:grid;grid-template-columns:36px 34px 1fr;gap:8px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.mlist{display:flex;flex-wrap:wrap;gap:5px}
+.mv{border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:13px}
+.mv.hit{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.modal input{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 14px;font-weight:600;align-self:flex-start}
+
+.nav{display:flex;gap:8px;align-items:center;margin:10px 0 0;flex-wrap:wrap}
+.nav .tab{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 16px;font-weight:600}
+.nav .tab[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.adminbar[hidden]{display:none}
+.adminbar{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:13px}
+.adminbar b{color:var(--accent)}
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin:16px 0}
+.team{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.team .th{display:flex;align-items:baseline;gap:8px}
+.team h3{font-size:26px;line-height:1.1;flex:1;min-width:0;overflow-wrap:anywhere}
+.team .th input{flex:1;min-width:0;font:700 18px var(--body);padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.team .tot{font-family:var(--display);font-weight:800;font-size:22px;color:var(--accent);white-space:nowrap}
+.team .tot small{font:500 11px var(--body);color:var(--mute)}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.slot{display:flex;align-items:center;gap:4px;min-height:46px;border:1px solid var(--line);border-left:4px solid var(--tc,var(--line));border-radius:6px;padding:2px 4px;font-size:13px;background:var(--bg);min-width:0}
+.slot .sp{--s:34px}
+.slot .nm{flex:1;min-width:0;line-height:1.15;font-size:12.5px;overflow-wrap:break-word}
+.slot .pt{font-weight:700;color:var(--tc)}
+.slot.empty{border-style:dashed;border-left-width:1px;color:var(--mute);justify-content:center;background:none;padding:2px}
+button.slot.empty:hover{border-color:var(--accent);color:var(--accent)}
+.slotb{display:flex;align-items:center;gap:6px;flex:1;min-width:0;border:0;background:none;padding:0;text-align:left}
+.slot .x{border:0;background:none;color:var(--mute);font-size:16px;width:22px;height:22px;border-radius:50%}
+.slot .x:hover{color:#c0392b}
+.chip.taken{opacity:.42}
+.chip .tag{font-size:10px;font-weight:700;color:var(--mute);letter-spacing:.04em;text-transform:uppercase}
+.picker-list{display:flex;flex-direction:column;gap:4px;max-height:50vh;overflow:auto}
+.prow{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:2px 8px 2px 4px;text-align:left}
+.prow:disabled{opacity:.45;cursor:not-allowed}
+.prow .sp{--s:40px}
+.prow .nm{flex:1}
+.prow .pt{font-weight:700}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:8px;z-index:20;font-size:14px}
+@media (max-width:560px){header.top h1{font-size:34px}.tier{grid-template-columns:54px 1fr}.tier .pts{font-size:30px}.mh h2{font-size:26px}.mh .big{font-size:40px}}
+</style>
+<div class="wrap">
+<header class="top">
+  <h1>Reg M-D draft board</h1>
+  <div class="sub"><span id="count">367</span> draftable Pokémon · Pokémon Champions · one Mega per battle · prices are fixed</div>
+</header>
+<div class="nav"><button class="tab" id="tabB" aria-pressed="true">Draft board</button><button class="tab" id="tabT" aria-pressed="false">Teams</button><div class="adminbar" id="adminbar" hidden><span><b>Admin mode</b></span><button class="btn" id="dl" hidden>Download teams.json</button><button class="btn" id="exit">Exit admin</button></div></div>
+<div id="boardView">
+<div class="tools">
+  <div class="field"><input id="q" type="search" placeholder="Search name or ability" aria-label="Search by name or ability" autocomplete="off"></div>
+  <div class="field"><input id="mq" type="search" placeholder="Search a move" aria-label="Search a move" autocomplete="off"><div class="menu" id="menu" hidden></div></div>
+  <select id="pf" aria-label="Filter by points"></select>
+  <select id="af" aria-label="Filter by availability"><option value="all">Drafted and available</option><option value="open">Available only</option><option value="taken">Drafted only</option></select>
+</div>
+<div class="types" id="types" role="group" aria-label="Filter by type"></div>
+<div class="active" id="active"></div>
+<div class="note" id="result" aria-live="polite"></div>
+<main id="tiers"></main>
+</div>
+<div id="teamsView" hidden><div class="note" id="tnote"></div><div class="teams" id="teams"></div></div>
+</div>
+<div id="layer"></div>
+<script>
+const TYPE_COL={Normal:"#8a8a6e",Fire:"#e5622b",Water:"#3f7be0",Electric:"#d6a40b",Grass:"#48a244",Ice:"#4db8b8",Fighting:"#b8322a",Poison:"#9a3fa0",Ground:"#b8923a",Flying:"#7f8fe0",Psychic:"#e04a7d",Bug:"#8a9a14",Rock:"#8f7a2b",Ghost:"#6a4c8f",Dragon:"#5a3fe0",Dark:"#5a4538",Steel:"#6f8a9c",Fairy:"#d9679c"};
+const STAT=["HP","Atk","Def","SpA","SpD","Spe"];
+const S={mons:[],moves:[],q:"",pf:"all",af:"all",types:new Set(),mfs:[]};
+const TEAMS=Array.from({length:12},(_,i)=>({id:"t"+(i+1),name:"Team "+(i+1),picks:[]}));
+const MAXP=10;let ADMIN=false,DB=null,LIVE=false,OWN={};
+const BYID=()=>{const m={};for(const d of S.mons)m[d.id]=d;return m};let MON={};
+const $=s=>document.querySelector(s);
+function h(tag,attrs,...kids){const e=document.createElement(tag);for(const k in(attrs||{})){const v=attrs[k];if(k==="class")e.className=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(v===true)e.setAttribute(k,"");else if(v!==false&&v!=null)e.setAttribute(k,v)}
+ for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(c))}return e}
+const dark=()=>matchMedia("(prefers-color-scheme: dark)").matches||document.documentElement.dataset.theme==="dark";
+const tierColor=p=>`hsl(${Math.round(215-(p-1)*(215/19))} 72% ${dark()?62:44}%)`;
+const sprite=(d,c)=>h("span",{class:"sp"+(c?" "+c:""),style:`--c:${d.i%20};--r:${Math.floor(d.i/20)}`,"aria-hidden":"true"});
+const tchip=(t,cls)=>h("span",{class:"ty "+cls,style:`--tcol:${TYPE_COL[t]}`},t);
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
+
+function match(d){
+ let q=norm(S.q);if(q==="admin")q="";
+ if(S.af==="open"&&OWN[d.id])return false;if(S.af==="taken"&&!OWN[d.id])return false;
+ if(q&&!(norm(d.n).includes(q)||d.a.some(a=>norm(a).includes(q))))return false;
+ if(S.pf!=="all"&&String(d.p)!==S.pf)return false;
+ for(const t of S.types)if(!d.t.includes(t))return false;
+ for(const m of S.mfs)if(!d.mv.includes(m))return false;
+ return true}
+
+function ownersRebuild(){OWN={};for(const t of TEAMS)for(const id of t.picks)OWN[id]=t.name}
+function render(){
+ const box=$("#tiers");box.replaceChildren();let shown=0;const by={};
+ for(const d of S.mons)if(match(d))(by[d.p]=by[d.p]||[]).push(d);
+ for(let p=20;p>=1;p--){const list=by[p];if(!list)continue;list.sort((a,b)=>a.n.localeCompare(b.n));shown+=list.length;
+  const chips=h("div",{class:"chips"});
+  for(const d of list)chips.append(h("button",{class:"chip"+(OWN[d.id]?" taken":""),style:`--tc:${tierColor(p)}`,onclick:()=>openMon(d)},sprite(d),h("span",{class:"nm"},d.n,h("span",{class:"tp"},d.t.map(t=>tchip(t,"mini"))))));
+  box.append(h("section",{class:"tier",style:`--tc:${tierColor(p)}`},h("div",{class:"pts"},String(p),h("small",null,list.length+" Pokémon")),chips))}
+ if(!shown)box.append(h("div",{class:"empty"},"No Pokémon match these filters."));
+ $("#result").textContent=((norm(S.q)&&norm(S.q)!=="admin")||S.af!=="all"||S.pf!=="all"||S.types.size||S.mfs.length)?shown+" of "+S.mons.length+" Pokémon shown":"";
+ const act=$("#active");act.replaceChildren();
+ S.mfs.forEach(m=>act.append(h("span",{class:"pill"},"Learns "+S.moves[m],h("button",{"aria-label":"Remove "+S.moves[m],onclick:()=>{S.mfs=S.mfs.filter(x=>x!==m);render()}},"×"))));
+ if(S.mfs.length>1)act.append(h("span",{class:"note"},"Pokémon must learn all of these."))}
+
+function openMon(d){const L=$("#layer"),close=()=>L.replaceChildren();
+ const hits=new Set(S.mfs),all=d.mv.map(i=>({i,n:S.moves[i]})).sort((a,b)=>a.n.localeCompare(b.n));
+ const list=h("div",{class:"mlist"}),draw=f=>{list.replaceChildren();const q=norm(f);let c=0;for(const m of all){if(q&&!norm(m.n).includes(q))continue;c++;list.append(h("span",{class:"mv"+(hits.has(m.i)?" hit":"")},m.n))}if(!c)list.append(h("span",{class:"note"},"No move matches."))};
+ draw("");
+ L.replaceChildren(h("div",{class:"overlay",onclick:e=>{if(e.target.classList.contains("overlay"))close()}},
+  h("div",{class:"modal",role:"dialog","aria-modal":"true","aria-label":d.n},
+   h("div",{class:"mh",style:`--tc:${tierColor(d.p)}`},sprite(d,"lg"),h("div",null,h("h2",null,d.n),h("div",{class:"types",style:"margin:6px 0 0"},d.t.map(t=>tchip(t,"static")))),h("div",{class:"big"},String(d.p),h("small",null,"points"))),
+   h("div",null,h("b",null,"Abilities: "),d.a.join(", ")),OWN[d.id]?h("div",null,h("b",null,"Drafted by: "),OWN[d.id]):null,
+   h("div",null,d.s.map((v,i)=>h("div",{class:"stat"},h("span",null,STAT[i]),h("b",null,String(v)),h("div",{class:"bar"},h("i",{style:`width:${Math.min(100,v/180*100)}%`})))),h("div",{class:"note",style:"margin-top:4px"},"Base stats total "+d.s.reduce((a,b)=>a+b,0))),
+   h("div",null,h("b",null,"Moves ("+d.mv.length+")"),h("div",{style:"margin:8px 0"},h("input",{type:"search",placeholder:"Filter this list",style:"width:100%","aria-label":"Filter moves",oninput:e=>draw(e.target.value)})),list),
+   h("button",{class:"btn",onclick:close},"Close"))));
+ document.addEventListener("keydown",function esc(e){if(e.key==="Escape"){close();document.removeEventListener("keydown",esc)}})}
+
+/* move search */
+const menu=$("#menu"),mq=$("#mq");
+function menuUpdate(){const q=norm(mq.value);menu.replaceChildren();if(!q){menu.hidden=true;return}
+ const res=[];for(let i=0;i<S.moves.length&&res.length<10;i++)if(norm(S.moves[i]).includes(q)&&!S.mfs.includes(i))res.push(i);
+ res.sort((a,b)=>(norm(S.moves[a]).startsWith(q)?0:1)-(norm(S.moves[b]).startsWith(q)?0:1));
+ if(!res.length)menu.append(h("div",{class:"note",style:"padding:8px 12px"},"No move found"));
+ for(const i of res)menu.append(h("button",{onclick:()=>{S.mfs.push(i);mq.value="";menu.hidden=true;render()}},S.moves[i]));
+ menu.hidden=false}
+mq.addEventListener("input",menuUpdate);
+mq.addEventListener("keydown",e=>{if(e.key==="Enter"){const b=menu.querySelector("button");if(b)b.click()}if(e.key==="Escape")menu.hidden=true});
+document.addEventListener("click",e=>{if(!e.target.closest(".field"))menu.hidden=true});
+$("#q").addEventListener("input",e=>{S.q=e.target.value;render()});
+$("#pf").addEventListener("change",e=>{S.pf=e.target.value;render()});
+$("#af").addEventListener("change",e=>{S.af=e.target.value;render()});
+$("#q").addEventListener("keydown",e=>{if(e.key==="Enter"&&norm(e.target.value)==="admin"){e.preventDefault();e.target.value="";S.q="";setAdmin(true)}});
+
+
+/* ---------- teams ---------- */
+function toast(m){const t=h("div",{class:"toast",role:"status"},m);document.body.append(t);setTimeout(()=>t.remove(),3200)}
+const tot=t=>t.picks.reduce((a,id)=>a+(MON[id]?MON[id].p:0),0);
+function setAdmin(on){ADMIN=on;$("#adminbar").hidden=!on;$("#dl").hidden=!(on&&!LIVE);renderTeams();if(on){view("T");toast(LIVE?"Admin mode on":"Admin mode on. Changes stay in this browser until you download teams.json")}}
+function view(v){$("#boardView").hidden=v!=="B";$("#teamsView").hidden=v!=="T";$("#tabB").setAttribute("aria-pressed",String(v==="B"));$("#tabT").setAttribute("aria-pressed",String(v==="T"))}
+$("#tabB").onclick=()=>view("B");$("#tabT").onclick=()=>view("T");$("#exit").onclick=()=>setAdmin(false);
+$("#dl").onclick=()=>{const b=new Blob([JSON.stringify(TEAMS.map(({id,name,picks})=>({id,name,picks})),null,1)],{type:"application/json"});const a=h("a",{href:URL.createObjectURL(b),download:"teams.json"});document.body.append(a);a.click();a.remove()};
+async function saveTeam(t){
+ ownersRebuild();
+ if(LIVE){try{await DB.doc("teams/"+t.id).set({name:t.name,picks:t.picks})}catch(e){toast("Not allowed: only the owner can edit teams");return false}}
+ else{try{localStorage.setItem("teams-v1",JSON.stringify(TEAMS))}catch(e){}}
+ renderTeams();render();return true}
+function renderTeams(){
+ const box=$("#teams");box.replaceChildren();ownersRebuild();
+ $("#tnote").textContent=ADMIN?"Click an empty slot to add a Pokémon. Each Pokémon can only be on one team.":"12 teams, 10 Pokémon each.";
+ for(const t of TEAMS){
+  const head=h("div",{class:"th"},ADMIN?h("input",{value:t.name,maxlength:30,"aria-label":"Team name",onchange:e=>{t.name=e.target.value.trim()||t.name;saveTeam(t)}}):h("h3",null,t.name),h("div",{class:"tot"},String(tot(t)),h("small",null," pts")));
+  const slots=h("div",{class:"slots"});
+  for(let i=0;i<MAXP;i++){const id=t.picks[i],d=MON[id];
+   if(d)slots.append(h("div",{class:"slot",style:`--tc:${tierColor(d.p)}`},h("button",{class:"slotb",onclick:()=>openMon(d),"aria-label":"Details "+d.n},sprite(d),h("span",{class:"nm"},d.n)),h("span",{class:"pt"},String(d.p)),ADMIN?h("button",{class:"x","aria-label":"Remove "+d.n,onclick:async()=>{t.picks.splice(i,1);await saveTeam(t)}},"×"):null));
+   else slots.append(ADMIN?h("button",{class:"slot empty",onclick:()=>openPicker(t)},"+ Add"):h("div",{class:"slot empty"},"Empty"))}
+  box.append(h("section",{class:"team"},head,slots))}}
+function openPicker(t){const L=$("#layer"),close=()=>L.replaceChildren();
+ const list=h("div",{class:"picker-list"});
+ const draw=f=>{list.replaceChildren();const q=norm(f);let c=0;
+  for(const d of S.mons.slice().sort((a,b)=>b.p-a.p||a.n.localeCompare(b.n))){if(q&&!norm(d.n).includes(q))continue;if(c>=60)break;c++;
+   const own=OWN[d.id];
+   list.append(h("button",{class:"prow",disabled:!!own,style:`border-left:4px solid ${tierColor(d.p)}`,onclick:async()=>{t.picks.push(d.id);close();await saveTeam(t)}},sprite(d),h("span",{class:"nm"},d.n,own?h("div",{class:"note"},"Taken by "+own):null),h("span",{class:"pt"},d.p+" pts")))}
+  if(!c)list.append(h("div",{class:"note"},"No Pokémon found."))};
+ draw("");
+ L.replaceChildren(h("div",{class:"overlay",onclick:e=>{if(e.target.classList.contains("overlay"))close()}},h("div",{class:"modal",role:"dialog","aria-modal":"true","aria-label":"Add Pokémon to "+t.name},
+  h("h2",null,"Add to "+t.name),h("input",{type:"search",placeholder:"Search Pokémon",style:"width:100%","aria-label":"Search Pokémon",oninput:e=>draw(e.target.value)}),list,h("button",{class:"btn",onclick:close},"Cancel"))));
+ setTimeout(()=>L.querySelector("input")?.focus(),0)}
+function applyTeams(rows){for(const r of rows){const t=TEAMS.find(x=>x.id===r.id);if(t){t.name=r.name||t.name;t.picks=(r.picks||[]).filter(id=>MON[id]).slice(0,MAXP)}}ownersRebuild();renderTeams();render()}
+async function loadTeams(){
+ // live shared storage (owner-only writes) when available, otherwise the static teams.json
+ try{const c=window.claude&&window.claude.use?await window.claude.use("db"):null;
+  if(c){DB=c;LIVE=true;
+   c.collection("teams").onSnapshot(snap=>{const rows=[];snap.docs.forEach(d=>{const v=d.data();rows.push({id:d.id,name:v.name,picks:v.picks})});if(rows.length)applyTeams(rows)});
+   $("#dl").hidden=true;return}}catch(e){}
+ try{applyTeams(await (await fetch("teams.json")).json())}catch(e){}
+ try{const l=JSON.parse(localStorage.getItem("teams-v1")||"null");if(l)applyTeams(l)}catch(e){}}
+async function boot(){
+ let j;try{j=await (await fetch("data.json")).json()}catch(e){$("#tiers").textContent="The Pokémon list didn't load. Reload the page.";return}
+ S.mons=j.mons;S.moves=j.moves;MON=BYID();$("#count").textContent=S.mons.length;
+ const pf=$("#pf");pf.append(h("option",{value:"all"},"All point values"));for(let p=20;p>=1;p--)pf.append(h("option",{value:p},p+" points"));
+ const tb=$("#types");for(const t of Object.keys(TYPE_COL))tb.append(h("button",{class:"ty",style:`--tcol:${TYPE_COL[t]}`,"aria-pressed":"false",onclick:e=>{const b=e.currentTarget;if(S.types.has(t)){S.types.delete(t);b.setAttribute("aria-pressed","false")}else{S.types.add(t);b.setAttribute("aria-pressed","true")}render()}},t));
+ render();renderTeams();loadTeams()}
+boot();
+</script>
+</body>
+</html>
